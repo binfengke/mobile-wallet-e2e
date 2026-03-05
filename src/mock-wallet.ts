@@ -1,5 +1,5 @@
-import { Core } from "@walletconnect/core";
-import { Web3Wallet } from "@walletconnect/web3wallet";
+import { SignClient } from "@walletconnect/sign-client";
+import type { SignClientTypes } from "@walletconnect/types";
 import {
   Wallet,
   getBytes,
@@ -48,9 +48,8 @@ function normalizePersonalSignParams(params: unknown): {
 export async function createMockWallet(
   opts: MockWalletOptions
 ): Promise<MockWallet> {
-  const core = new Core({ projectId: opts.projectId });
-  const web3wallet = await Web3Wallet.init({
-    core,
+  const client = await SignClient.init({
+    projectId: opts.projectId,
     metadata: {
       name: "mobile-wallet-e2e mock wallet",
       description: "Deterministic wallet for QA automation",
@@ -72,9 +71,10 @@ export async function createMockWallet(
     rejectApproved = reject;
   });
 
-  web3wallet.on("session_proposal", async (proposal) => {
+  client.on("session_proposal", async (proposal) => {
     try {
-      const { id, params } = proposal;
+      const { id, params } =
+        proposal as SignClientTypes.EventArguments["session_proposal"];
 
       const namespaces = {
         eip155: {
@@ -86,25 +86,27 @@ export async function createMockWallet(
       };
 
       // Approve immediately (this is a deterministic QA wallet).
-      const session = await web3wallet.approveSession({
+      const { acknowledged, topic } = await client.approve({
         id,
         namespaces
       });
 
-      sessionTopic = session.topic;
-      resolveApproved?.(session.topic);
+      const session = await acknowledged();
+      sessionTopic = session.topic ?? topic;
+      resolveApproved?.(sessionTopic);
     } catch (e) {
       rejectApproved?.((e as Error) ?? new Error(String(e)));
     }
   });
 
-  web3wallet.on("session_request", async (requestEvent) => {
-    const { id: requestId, topic, params } = requestEvent;
+  client.on("session_request", async (requestEvent) => {
+    const { id: requestId, topic, params } =
+      requestEvent as SignClientTypes.EventArguments["session_request"];
     const { request } = params;
 
     try {
       if (request.method === "eth_chainId") {
-        await web3wallet.respondSessionRequest({
+        await client.respond({
           topic,
           response: {
             id: requestId,
@@ -116,7 +118,7 @@ export async function createMockWallet(
       }
 
       if (request.method === "eth_accounts") {
-        await web3wallet.respondSessionRequest({
+        await client.respond({
           topic,
           response: {
             id: requestId,
@@ -145,7 +147,7 @@ export async function createMockWallet(
           throw new Error("signature recovery mismatch");
         }
 
-        await web3wallet.respondSessionRequest({
+        await client.respond({
           topic,
           response: {
             id: requestId,
@@ -158,7 +160,7 @@ export async function createMockWallet(
 
       throw new Error(`Unsupported method: ${request.method}`);
     } catch (e) {
-      await web3wallet.respondSessionRequest({
+      await client.respond({
         topic,
         response: {
           id: requestId,
@@ -173,7 +175,7 @@ export async function createMockWallet(
   });
 
   async function pairAndApprove(uri: string) {
-    await web3wallet.pair({ uri });
+    await client.pair({ uri });
     const topic = await approvedPromise;
     return { sessionTopic: topic };
   }
@@ -182,7 +184,7 @@ export async function createMockWallet(
     // Best-effort: close relay transports so the process can exit cleanly.
     // The underlying API surface differs across @walletconnect versions, so keep this defensive.
     try {
-      await core.relayer.transportClose();
+      await client.core.relayer.transportClose();
     } catch {
       // ignore
     }
