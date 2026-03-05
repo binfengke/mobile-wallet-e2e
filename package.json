@@ -1,0 +1,28 @@
+{
+  "name": "mobile-wallet-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dapp:dev": "vite --host 0.0.0.0 --port 5173",
+    "dapp:build": "vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "mobile:test": "tsx tests/mobile/wc-connect-and-sign.ts",
+    "mobile:e2e": "tsx scripts/run-mobile-e2e.ts"
+  },
+  "dependencies": {
+    "@walletconnect/core": "2.17.1",
+    "@walletconnect/ethereum-provider": "2.17.1",
+    "@walletconnect/web3wallet": "^1.16.1",
+    "dotenv": "^16.6.1",
+    "ethers": "^6.15.0"
+  },
+  "devDependencies": {
+    "appium": "^2.19.0",
+    "@types/node": "^24.3.1",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.4",
+    "webdriverio": "^9.20.0"
+  }
+}
