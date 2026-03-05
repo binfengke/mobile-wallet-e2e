@@ -68,4 +68,4 @@ You need to add GitHub secret: `WC_PROJECT_ID`.
 ## Notes
 
 - This repo intentionally avoids automating a real wallet app UI in CI (too flaky). The matrix doc covers real-wallet scenarios; you can add “real wallet” tests later as `@manual` suites.
-
+- If you want to showcase real mobile wallet automation anyway, see `docs/real-wallet-appium-notes.md`.
