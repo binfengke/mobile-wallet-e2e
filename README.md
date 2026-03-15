@@ -12,6 +12,38 @@ Mobile (non-desktop) QA/SDET showcase for Web3 apps:
 - Deterministic crypto assertions: signature is verified (no “just clicks”)
 - A practical **mobile WalletConnect test matrix** for real wallets (MetaMask/Rainbow/etc.)
 
+## Architecture (high-level)
+
+```mermaid
+flowchart TB
+  subgraph Local["Local / CI runner"]
+    Runner["pnpm mobile:e2e"]
+    Vite["Vite demo dApp (:5173)"]
+    Appium["Appium server (:4723)"]
+    Test["WDIO test (Node)"]
+    Mock["Mock Wallet (Node)"]
+
+    Runner --> Vite
+    Runner --> Appium
+    Runner --> Test
+    Test --> Mock
+  end
+
+  subgraph Android["Android emulator"]
+    Chrome["Chrome (Appium-driven)"]
+  end
+
+  Appium -->|WebDriver| Chrome
+  Chrome -->|loads| Vite
+  Chrome -->|reads wc: URI + shows signature| Test
+
+  Relay["WalletConnect relay"]
+  Vite <--> Relay
+  Mock <--> Relay
+
+  Test --> Verify["ethers verifyMessage"]
+```
+
 ## Repo Layout
 
 - `dapp/`: Vite demo dApp (WalletConnect connect + sign message)
